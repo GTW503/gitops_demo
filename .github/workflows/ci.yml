@@ -1,0 +1,54 @@
+# CI (Intégration Continue) : construit l'image et met à jour Git.
+# Remarque : la CI ne touche JAMAIS au cluster. C'est Argo CD qui déploie.
+name: CI - build & mise à jour du manifeste
+
+on:
+  push:
+    branches: [main]
+    paths: ["app/**"]          # ne se déclenche que si le code change
+  workflow_dispatch:           # bouton "Run workflow" pour lancer à la main
+
+permissions:
+  contents: write              # pour commiter le nouveau tag dans k8s/
+  packages: write              # pour pousser l'image sur ghcr.io
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Calculer la version (v + numéro du run)
+        id: v
+        run: |
+          echo "tag=v${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+          echo "owner=$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
+
+      - name: Test rapide (le serveur démarre et répond)
+        run: |
+          node app/server.js &
+          sleep 2
+          curl -fs http://localhost:3000/health
+
+      - name: Connexion au registre GitHub (ghcr.io)
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build & push de l'image
+        uses: docker/build-push-action@v6
+        with:
+          context: app
+          push: true
+          build-args: APP_VERSION=${{ steps.v.outputs.tag }}
+          tags: ghcr.io/${{ steps.v.outputs.owner }}/tontine-express:${{ steps.v.outputs.tag }}
+
+      - name: Mettre à jour le tag dans k8s/deployment.yaml (commit Git)
+        run: |
+          sed -i -E "s#(image: ghcr.io/).*(/tontine-express:).*#\1${{ steps.v.outputs.owner }}\2${{ steps.v.outputs.tag }}#" k8s/deployment.yaml
+          git config user.name  "ci-bot"
+          git config user.email "ci-bot@users.noreply.github.com"
+          git commit -am "deploy: tontine-express ${{ steps.v.outputs.tag }}"
+          git push

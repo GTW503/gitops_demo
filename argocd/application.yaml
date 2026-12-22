@@ -1,0 +1,23 @@
+# Dit à Argo CD : "surveille le dossier k8s/ de ce dépôt Git
+# et fais en sorte que le cluster lui ressemble TOUJOURS".
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: tontine-express
+  namespace: argocd
+spec:
+  project: default
+  source:
+    # Remplacer VOTRE_COMPTE par votre identifiant GitHub
+    repoURL: https://github.com/GTW503/gitops_demo.git
+    targetRevision: main
+    path: k8s
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: tontine
+  syncPolicy:
+    automated:
+      prune: true      # supprime du cluster ce qui a été supprimé de Git
+      selfHeal: true   # annule toute modification manuelle (kubectl edit, scale…)
+    syncOptions:
+      - CreateNamespace=true

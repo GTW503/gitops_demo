@@ -1,0 +1,43 @@
+# ÉTAT DÉSIRÉ de l'application. C'est CE fichier que Argo CD surveille.
+# Modifier ce fichier dans Git = modifier la production.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tontine-express
+  labels:
+    app: tontine-express
+spec:
+  replicas: 2                       # <- Démo 1 : passer à 4 dans Git
+  selector:
+    matchLabels:
+      app: tontine-express
+  template:
+    metadata:
+      labels:
+        app: tontine-express
+    spec:
+      containers:
+        - name: web
+          # Remplacer VOTRE_COMPTE par votre identifiant GitHub (en minuscules).
+          # La CI met à jour ce tag automatiquement à chaque push dans app/.
+          image: ghcr.io/gtw503/tontine-express:v1
+          ports:
+            - containerPort: 3000
+          env:
+            - name: APP_COLOR
+              value: "#1FC8A9"       # <- Démo 2 : changer la couleur dans Git
+            - name: APP_MESSAGE
+              value: "Bienvenue sur Tontine Express"
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 3000
+            initialDelaySeconds: 2
+            periodSeconds: 3
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi

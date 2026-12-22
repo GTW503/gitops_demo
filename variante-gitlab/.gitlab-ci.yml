@@ -1,0 +1,39 @@
+# VARIANTE GITLAB (optionnelle) — équivalent du workflow GitHub Actions.
+# À placer à la racine du dépôt si vous utilisez GitLab au lieu de GitHub.
+# Prérequis : Settings > CI/CD > Variables : CI_PUSH_TOKEN (Project Access Token, scope write_repository)
+# L'image est poussée dans le registre GitLab : $CI_REGISTRY_IMAGE
+stages: [test, build, update-manifest]
+
+variables:
+  TAG: "v$CI_PIPELINE_IID"
+
+test:
+  stage: test
+  image: node:20-alpine
+  rules:
+    - changes: [app/**/*]
+  script:
+    - node app/server.js & sleep 2
+    - wget -qO- http://localhost:3000/health
+
+build:
+  stage: build
+  image: docker:27
+  services: [docker:27-dind]
+  rules:
+    - changes: [app/**/*]
+  script:
+    - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
+    - docker build --build-arg APP_VERSION=$TAG -t "$CI_REGISTRY_IMAGE:$TAG" app
+    - docker push "$CI_REGISTRY_IMAGE:$TAG"
+
+update-manifest:
+  stage: update-manifest
+  image: alpine/git
+  rules:
+    - changes: [app/**/*]
+  script:
+    - sed -i -E "s#image: .*/tontine-express:.*#image: $CI_REGISTRY_IMAGE:$TAG#" k8s/deployment.yaml
+    - git config user.name ci-bot && git config user.email ci-bot@example.com
+    - git commit -am "deploy: tontine-express $TAG [skip ci]"
+    - git push "https://oauth2:${CI_PUSH_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git" HEAD:main
