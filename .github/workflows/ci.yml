@@ -50,5 +50,4 @@ jobs:
           sed -i -E "s#(image: ghcr.io/).*(/tontine-express:).*#\1${{ steps.v.outputs.owner }}\2${{ steps.v.outputs.tag }}#" k8s/deployment.yaml
           git config user.name  "ci-bot"
           git config user.email "ci-bot@users.noreply.github.com"
-          git diff --quiet || { git commit -am "deploy: tontine-express ${{ steps.v.outputs.tag }}" 
-          git push
+          git diff --quiet || { git commit -am "deploy: tontine-express ${{ steps.v.outputs.tag }}" && git push; }
