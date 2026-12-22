@@ -29,8 +29,6 @@ gitops-demo/
 │   └── application.yaml          ← « Argo CD, surveille k8s/ dans ce dépôt »
 ├── .github/workflows/
 │   └── ci.yml                    ← la CI : test, build, push de l'image, mise à jour du tag
-├── variante-gitlab/
-│   └── .gitlab-ci.yml            ← la même CI, version GitLab (optionnelle)
 └── README.md                     ← ce guide
 ```
 
@@ -59,12 +57,6 @@ gitops-demo/
 | Fichier | Rôle |
 |---|---|
 | `ci.yml` | Pipeline GitHub Actions, lancé à chaque push qui touche `app/` (ou à la main via **Run workflow**). Étapes : ① calcule la version `vN` (N = numéro du run) ② **teste** que le serveur démarre et répond sur `/health` ③ se connecte à `ghcr.io` ④ **construit et pousse l'image** `ghcr.io/gtw503/tontine-express:vN` ⑤ **met à jour le tag** dans `k8s/deployment.yaml` et le **commite** dans Git (seulement si le tag a changé). **La CI ne touche jamais au cluster** : c'est Argo CD qui déploie. |
-
-### `variante-gitlab/` — optionnel
-
-| Fichier | Rôle |
-|---|---|
-| `.gitlab-ci.yml` | Même pipeline que `ci.yml`, mais pour **GitLab CI** (registre GitLab, token `CI_PUSH_TOKEN`). Non utilisé dans cette démo : sert à montrer que GitOps ne dépend pas de GitHub. |
 
 ---
 
@@ -258,8 +250,7 @@ L'historique Git montre **qui** a changé **quoi**, **quand** et **pourquoi** : 
 | Accélérer la détection Git (30 s) | `kubectl -n argocd patch cm argocd-cm --type merge -p '{"data":{"timeout.reconciliation":"30s"}}'` puis `kubectl -n argocd rollout restart statefulset argocd-application-controller` |
 | Tout nettoyer après l'exposé | `kubectl delete -f argocd/application.yaml` puis `kubectl delete ns argocd tontine` |
 
-## 8. Variante GitLab
-Le fichier `variante-gitlab/.gitlab-ci.yml` fait la même chose que le workflow GitHub
-(test → build → push vers le registre GitLab → mise à jour du manifeste).
-Argo CD fonctionne à l'identique : il suffit de mettre l'URL GitLab dans `repoURL`.
+## 8. Et avec GitLab ?
+GitOps ne dépend pas de GitHub : avec GitLab, on écrirait la même CI dans un `.gitlab-ci.yml`,
+et Argo CD fonctionnerait à l'identique (il suffit de mettre l'URL GitLab dans `repoURL`).
 GitLab propose aussi son propre agent GitOps (basé sur **Flux CD**).
