@@ -20,7 +20,7 @@ spec:
         - name: web
           # Remplacer VOTRE_COMPTE par votre identifiant GitHub (en minuscules).
           # La CI met à jour ce tag automatiquement à chaque push dans app/.
-          image: ghcr.io/gtw503/tontine-express:v1
+          image: ghcr.io/gtw503/tontine-express:v3
           ports:
             - containerPort: 3000
           env:
